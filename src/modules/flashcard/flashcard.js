@@ -56,6 +56,12 @@
       $('cardKicker').textContent = modes[data.mode] || modes.han;
       $('cardFront').textContent = getField(data.mode, word);
 
+      // Chỉ áp dụng font Khải thể khi mặt trước là chữ Hán
+      $('cardFront').classList.toggle(
+        'calligraphy',
+        data.mode === 'han'
+      );
+
       renderBack(word);
 
       $('cardBack').classList.toggle('hidden', !data.flipped);

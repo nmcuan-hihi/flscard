@@ -1,4 +1,6 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap');
+
 .segmented {
   background: #e9edf4;
   border-radius: 10px;
@@ -75,6 +77,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Chỉ chữ Hán dùng font Khải thể */
+.card-front.calligraphy,
+.back-han {
+  font-family: "KaiTi", "楷体", "STKaiti",
+               "Kaiti SC", "KaiTi_GB2312", serif;
+  font-weight: normal;
+}
+
 .card-back {
   display: flex;
   flex-direction: column;
@@ -97,10 +107,8 @@
 }
 
 .back-han {
-  font-family: "Noto Sans SC", sans-serif;
   font-size: 66px;
   color: #263b5a;
-  font-weight: 600;
 }
 
 .back-pinyin {
@@ -148,10 +156,4 @@
   .back-pinyin {
     font-size: 24px;
   }
-}
-
-.card-controls{display:flex;justify-content:center;gap:10px;margin-top:19px}
-
-@media (max-width: 700px) {
-  .card-controls { flex-wrap: wrap; }
 }
