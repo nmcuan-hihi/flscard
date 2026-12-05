@@ -88,9 +88,11 @@
           word.pinyin,
           word.meaning || '',
           word.english || ''
-        ].forEach(value => {
+        ].forEach((value, col) => {
           const cell = document.createElement('td');
-          cell.textContent = value;
+          if (col === 3) window.FlashcardTrans.fill(cell, word, 'meaning');
+          else if (col === 4) window.FlashcardTrans.fill(cell, word, 'english');
+          else cell.textContent = value;
           row.appendChild(cell);
         });
 

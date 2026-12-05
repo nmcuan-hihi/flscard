@@ -24,6 +24,7 @@
           })());
         }
         task.word[task.field] = await cache.get(key);
+        task.word.auto = { ...(task.word.auto || {}), [task.field]: true };
         if (task.field === 'meaning') translatedVi++;
         else translatedEn++;
       } catch {

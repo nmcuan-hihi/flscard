@@ -34,7 +34,7 @@
       ? `${Math.round(mastered / state.words.length * 100)}%`
       : '0%';
 
-    $('emptyState').classList.toggle('hidden', state.words.length > 0);
+    $('emptyState').classList.toggle('hidden', state.words.length > 0 || state.view === 'sentence');
 
     document.querySelectorAll('.view').forEach(element => {
       const isSentence = element.id === 'sentenceView';

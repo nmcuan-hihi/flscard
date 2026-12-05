@@ -1,157 +1,226 @@
 (() => {
   function create(context) {
-    const { state, $, shuffle } = context;
-    const sentence = state.sentence;
+    const { state, $, shuffle, toast, save } = context;
+    const S = state.sentence;
+    const SAMPLES = window.FlashcardSamples;
+    const norm = t => String(t || '').replace(/[\s，。！？、,.!?；;：:"'“”‘’（）()]/g, '');
+    const useSamples = () => state.settings.useSamples !== false;
+    const all = () => [...state.sentences, ...(useSamples() ? SAMPLES.sentences : [])];
 
-    function normalize(text) {
-      return String(text || '').replace(/[\s，。！？、,.!?；;：:"'“”‘’（）()]/g, '');
+    function lexicon() {
+      const map = new Map(SAMPLES.lexicon);
+      state.words.forEach(w => { if (w.han) map.set(w.han, w.pinyin || ''); });
+      return map;
     }
 
-    function tokenize(text) {
-      const source = normalize(text);
-      const dictionary = [...state.words].filter(word => word.han).sort((a, b) => b.han.length - a.han.length);
-      const tokens = [];
-      let position = 0;
-      while (position < source.length) {
-        const match = dictionary.find(word => source.startsWith(word.han, position));
-        if (match) {
-          tokens.push({ id: `token-${tokens.length}`, han: match.han, pinyin: match.pinyin || '' });
-          position += match.han.length;
-        } else {
-          const char = source[position];
-          const charWord = dictionary.find(word => word.han === char);
-          tokens.push({ id: `token-${tokens.length}`, han: char, pinyin: charWord?.pinyin || '' });
-          position++;
-        }
+    function tokenize(item) {
+      if (item.seg) return item.seg.map((han, i) => ({ han, pinyin: item.py?.[i] || '' }));
+      const lex = lexicon();
+      const keys = [...lex.keys()].sort((a, b) => b.length - a.length);
+      const src = norm(item.zh);
+      const out = [];
+      for (let p = 0; p < src.length;) {
+        const han = keys.find(k => src.startsWith(k, p)) || src[p];
+        out.push({ han, pinyin: lex.get(han) || '' });
+        p += han.length;
       }
-      return tokens;
+      return out;
     }
 
     function start() {
-      if (!state.sentences.length) {
-        $('sentenceVietnamese').textContent = 'Chưa có câu tiếng Việt';
+      const list = all();
+      S.score = 0;
+      if (!list.length) {
+        S.order = [];
+        $('sentenceVietnamese').textContent = 'Chưa có câu nào';
         $('wordBank').innerHTML = '';
         $('selectedWords').innerHTML = '';
-        $('sentenceFeedback').textContent = 'Hãy import sheet Sentences trong file Excel.';
-        sentence.order = [];
+        $('sentenceFeedback').textContent = 'Bật câu mẫu trong Cài đặt hoặc bấm "Thêm câu".';
+        $('sentenceCount').textContent = '0 / 0';
         return;
       }
-      sentence.order = shuffle(state.sentences.map((_, index) => index));
-      sentence.index = 0;
+      S.order = shuffle(list.map((_, i) => i));
+      S.index = 0;
       load();
     }
 
     function load() {
-      if (!sentence.order.length) return;
-      const current = state.sentences[sentence.order[sentence.index]];
-      sentence.tokens = tokenize(current.zh);
-      sentence.selected = [];
-      sentence.checked = false;
-      const used = new Set(sentence.tokens.map(token => token.han));
-      const distractors = shuffle(state.words.filter(word => !used.has(word.han))).slice(0, Math.min(4, state.words.length));
-      const bank = sentence.tokens.map((token, index) => ({ ...token, bankId: `bank-${index}` }));
-      distractors.forEach((word, index) => bank.push({
-        id: `extra-${index}`, bankId: `extra-${index}`, han: word.han, pinyin: word.pinyin
-      }));
-      sentence.bank = shuffle(bank);
-      $('sentenceVietnamese').textContent = current.vi;
-      $('sentenceCount').textContent = `${sentence.index + 1} / ${sentence.order.length}`;
+      const list = all();
+      if (!S.order.length) return;
+      S.cur = list[S.order[S.index]] || list[0];
+      S.tokens = tokenize(S.cur);
+      S.selected = [];
+      S.checked = false;
+      const used = new Set(S.tokens.map(t => t.han));
+      const extra = shuffle([...lexicon().entries()].filter(([han]) => !used.has(han)))
+        .slice(0, 3).map(([han, pinyin], i) => ({ han, pinyin, bankId: `x${i}` }));
+      S.bank = shuffle([...S.tokens.map((t, i) => ({ ...t, bankId: `b${i}` })), ...extra]);
+      window.FlashcardTrans.fill($('sentenceVietnamese'), { auto: { vi: !!S.cur.viAuto } }, 'vi', S.cur.vi);
+      $('sentenceCount').textContent = `Câu ${S.index + 1}/${S.order.length} · Đúng ${S.score}`;
       $('sentenceFeedback').textContent = '';
-      $('sentenceFeedback').style.color = '';
+      $('sentenceFeedback').className = 'sentence-feedback';
+      $('sentencePop').classList.add('hidden');
       render();
     }
 
-    function tile(token, onClick, className) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `word-tile ${className}`;
+    function tile(token, onClick, cls) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `word-tile ${cls}`;
       const han = document.createElement('span');
       han.className = 'tile-han';
       han.textContent = token.han;
-      const pinyin = document.createElement('span');
-      pinyin.className = 'tile-pinyin';
-      pinyin.textContent = token.pinyin || '—';
-      button.append(han, pinyin);
-      button.addEventListener('click', onClick);
-      return button;
+      const py = document.createElement('span');
+      py.className = 'tile-pinyin';
+      py.textContent = state.settings.showPinyin === false ? '' : (token.pinyin || '');
+      b.append(han, py);
+      b.addEventListener('click', onClick);
+      return b;
     }
 
     function render() {
-      $('selectedWords').innerHTML = '';
-      if (!sentence.selected.length) {
-        const placeholder = document.createElement('span');
-        placeholder.className = 'placeholder';
-        placeholder.textContent = 'Nhấn các từ bên dưới để ghép câu...';
-        $('selectedWords').appendChild(placeholder);
+      const sel = $('selectedWords');
+      sel.innerHTML = '';
+      if (!S.selected.length) {
+        const ph = document.createElement('span');
+        ph.className = 'placeholder';
+        ph.textContent = 'Bấm các từ bên dưới để ghép câu...';
+        sel.appendChild(ph);
       }
-      sentence.selected.forEach((token, index) => {
-        $('selectedWords').appendChild(tile(token, () => {
-          if (sentence.checked) return;
-          sentence.selected.splice(index, 1);
-          render();
-        }, 'selected-tile'));
-      });
+      S.selected.forEach((t, i) => sel.appendChild(tile(t, () => {
+        if (S.checked) return;
+        S.selected.splice(i, 1);
+        render();
+      }, 'selected-tile')));
 
-      $('wordBank').innerHTML = '';
-      sentence.bank.forEach(token => {
-        const used = sentence.selected.some(item => item.bankId === token.bankId);
-        $('wordBank').appendChild(tile(token, () => {
-          if (sentence.checked || used) return;
-          sentence.selected.push(token);
+      const bank = $('wordBank');
+      bank.innerHTML = '';
+      S.bank.forEach(t => {
+        const used = S.selected.some(s => s.bankId === t.bankId);
+        bank.appendChild(tile(t, () => {
+          if (S.checked || used) return;
+          S.selected.push(t);
           render();
         }, used ? 'bank-tile used' : 'bank-tile'));
       });
     }
 
+    function feedback(text, kind) {
+      $('sentenceFeedback').textContent = text;
+      $('sentenceFeedback').className = `sentence-feedback ${kind || ''}`;
+    }
+
     function check() {
-      if (!state.sentences.length || sentence.checked) return;
-      if (!sentence.selected.length) {
-        $('sentenceFeedback').textContent = 'Bạn chưa chọn từ nào.';
-        return;
-      }
-      const current = state.sentences[sentence.order[sentence.index]];
-      const answer = sentence.selected.map(token => token.han).join('');
-      const correct = normalize(current.zh);
-      sentence.checked = true;
-      if (answer === correct) {
-        $('sentenceFeedback').textContent = '✓ Chính xác! Bạn đã ghép đúng câu.';
-        $('sentenceFeedback').style.color = '#168553';
+      if (!S.cur || S.checked) return;
+      if (!S.selected.length) return feedback('Bạn chưa chọn từ nào.', 'bad');
+      const pinyin = S.tokens.map(t => t.pinyin).join(' ').trim();
+      if (S.selected.map(t => t.han).join('') === norm(S.cur.zh)) {
+        S.checked = true;
+        S.score++;
+        $('sentenceCount').textContent = `Câu ${S.index + 1}/${S.order.length} · Đúng ${S.score}`;
+        feedback(`✓ Chính xác! ${S.cur.zh}${pinyin ? '  ·  ' + pinyin : ''}`, 'good');
+        $('sentencePop').classList.remove('hidden');
+        $('sentencePopNext').focus({ preventScroll: true });
+        render();
       } else {
-        $('sentenceFeedback').textContent = `✗ Chưa đúng. Câu đúng: ${current.zh}`;
-        $('sentenceFeedback').style.color = '#c84d45';
+        feedback('✗ Chưa đúng, hãy sắp xếp lại hoặc bấm "Gợi ý".', 'bad');
       }
+    }
+
+    function hint() {
+      if (!S.cur || S.checked) return;
+      let i = 0;
+      while (i < S.selected.length && S.selected[i].han === S.tokens[i]?.han) i++;
+      S.selected = S.selected.slice(0, i);
+      const want = S.tokens[i];
+      if (!want) return;
+      const item = S.bank.find(t => t.han === want.han && !S.selected.some(s => s.bankId === t.bankId));
+      if (item) S.selected.push(item);
       render();
     }
 
+    function speak() {
+      if (!S.cur || !window.speechSynthesis) return toast('Máy không hỗ trợ đọc.');
+      const u = new SpeechSynthesisUtterance(S.cur.zh);
+      u.lang = 'zh-CN';
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
     function next() {
-      if (!sentence.order.length) return;
-      sentence.index++;
-      if (sentence.index >= sentence.order.length) {
-        $('sentenceFeedback').textContent = 'Bạn đã hoàn thành toàn bộ câu! Bắt đầu vòng luyện mới.';
-        sentence.index = 0;
-        sentence.order = shuffle(state.sentences.map((_, index) => index));
+      if (!S.order.length) return;
+      S.index++;
+      if (S.index >= S.order.length) {
+        toast(`Hoàn thành vòng luyện: ${S.score}/${S.order.length} câu đúng!`);
+        return start();
       }
       load();
     }
 
-    function undo() {
-      if (sentence.checked) return;
-      sentence.selected.pop();
-      render();
+    function openAdd(show) {
+      $('addModal').classList.toggle('hidden', !show);
+      if (show) { $('addVi').value = ''; $('addZh').value = ''; S.addAuto = false; $('addZh').focus(); }
     }
 
-    function clear() {
-      if (sentence.checked) return;
-      sentence.selected = [];
-      render();
+    async function saveNew() {
+      const vi = $('addVi').value.trim();
+      const zh = $('addZh').value.trim();
+      if (!vi || !zh) return toast('Nhập đủ câu tiếng Việt và tiếng Trung.');
+      state.sentences.push({ id: `user-${Date.now()}`, vi, zh, viAuto: !!S.addAuto });
+      await save();
+      openAdd(false);
+      toast('Đã thêm câu mới');
+      start();
+    }
+
+    async function autoTranslate() {
+      const zh = $('addZh').value.trim();
+      if (!zh) return toast('Nhập câu tiếng Trung trước.');
+      const r = await window.flashcardAPI.translateText(zh, 'vi');
+      if (r?.text) { $('addVi').value = r.text; S.addAuto = true; }
+      else toast(`Không dịch được: ${r?.error || 'không rõ lỗi'}`);
+    }
+
+    function syncSettings() {
+      $('useSamples').checked = useSamples();
+      $('showPinyin').checked = state.settings.showPinyin !== false;
+    }
+
+    function bindSetting(id, key, restart) {
+      $(id).addEventListener('change', async e => {
+        state.settings[key] = e.target.checked;
+        await window.FlashcardStorage.saveSettings(state.settings);
+        toast('Đã lưu cài đặt');
+        if (restart) start(); else if (S.cur) render();
+      });
     }
 
     function bind() {
       $('sentenceRestart').addEventListener('click', start);
       $('sentenceNext').addEventListener('click', next);
       $('sentenceCheck').addEventListener('click', check);
-      $('sentenceUndo').addEventListener('click', undo);
-      $('sentenceClear').addEventListener('click', clear);
+      $('sentenceHint').addEventListener('click', hint);
+      $('sentenceSpeak').addEventListener('click', speak);
+      $('sentenceUndo').addEventListener('click', () => { if (!S.checked) { S.selected.pop(); render(); } });
+      $('sentenceClear').addEventListener('click', () => { if (!S.checked) { S.selected = []; render(); } });
+      $('sentenceAdd').addEventListener('click', () => openAdd(true));
+      $('addClose').addEventListener('click', () => openAdd(false));
+      $('addSave').addEventListener('click', saveNew);
+      $('addVi').addEventListener('input', () => { S.addAuto = false; });
+      $('addTranslate').addEventListener('click', autoTranslate);
+      $('settingsBtn').addEventListener('click', syncSettings);
+      $('sentencePopNext').addEventListener('click', next);
+      $('sentencePopRetry').addEventListener('click', () => { S.score = Math.max(0, S.score - 1); load(); });
+      // Enter = gửi câu; nếu đã đúng thì Enter = câu tiếp theo
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || state.view !== 'sentence') return;
+        if (!$('settingsModal').classList.contains('hidden') || !$('addModal').classList.contains('hidden')) return;
+        if (event.target.matches?.('input, textarea, select')) return;
+        event.preventDefault();
+        if (S.checked) next(); else check();
+      });
+      bindSetting('useSamples', 'useSamples', true);
+      bindSetting('showPinyin', 'showPinyin', false);
     }
 
     return { bind, start, render };

@@ -80,7 +80,10 @@
         $('answers').innerHTML = '';
         const percent = Math.round(quiz.correct / quiz.order.length * 100);
         $('quizFeedback').textContent = `Kết quả: ${quiz.correct}/${quiz.order.length} câu đúng (${percent}%).`;
-        $('quizNext').textContent = 'Làm lại';
+        $('quizNext').dataset.tip = 'Làm lại';
+        $('quizHint').textContent = '';
+        $('quizPop').classList.add('hidden');
+        $('quizInlineNext').classList.add('hidden');
         $('quizNext').disabled = false;
         return;
       }
@@ -89,11 +92,19 @@
       quiz.finished = false;
       const config = fields();
       const correct = quiz.order[quiz.index];
+      $('quizPop').classList.add('hidden');
+      $('quizInlineNext').classList.add('hidden');
+      if (config.question === 'han' && config.answer === 'pinyin' && correct.meaning) window.FlashcardTrans.fill($('quizHint'), correct, 'meaning');
+      else $('quizHint').textContent = '';
       // Đáp án nhiễu lấy cùng nguồn đã chọn, không lấy từ nhóm còn lại.
       const pool = quiz.sourceWords || sourceWords();
-      const candidates = pool.filter(word =>
-        word.id !== correct.id && String(word[config.answer] || '').trim()
-      );
+      const seen = new Set([String(correct[config.answer]).trim()]);
+      const candidates = pool.filter(word => {
+        const v = String(word[config.answer] || '').trim();
+        if (word.id === correct.id || !v || seen.has(v)) return false;
+        seen.add(v);
+        return true;
+      });
 
       if (candidates.length < 3) {
         $('quizFeedback').textContent = 'Không đủ dữ liệu tạo 4 đáp án trong nguồn từ đã chọn.';
@@ -107,11 +118,12 @@
       $('quizPercent').textContent = `${Math.round(quiz.index / quiz.order.length * 100)}%`;
       $('quizBar').style.width = `${quiz.index / quiz.order.length * 100}%`;
       $('quizDirection').textContent = config.label;
-      $('quizQuestion').textContent = correct[config.question];
+      if (config.question === 'meaning') window.FlashcardTrans.fill($('quizQuestion'), correct, 'meaning');
+      else $('quizQuestion').textContent = correct[config.question];
       $('quizFeedback').textContent = 'Chọn một đáp án bên dưới';
       $('quizFeedback').style.color = '#8592a4';
       $('quizNext').disabled = true;
-      $('quizNext').textContent = 'Câu tiếp theo →';
+      $('quizNext').dataset.tip = 'Câu tiếp theo';
       $('answers').innerHTML = '';
 
       options.forEach(option => {
@@ -122,7 +134,8 @@
 
         const meaning = document.createElement('span');
         meaning.className = 'answer-meaning';
-        meaning.textContent = option[config.answer];
+        if (config.answer === 'meaning') window.FlashcardTrans.fill(meaning, option, 'meaning');
+        else meaning.textContent = option[config.answer];
         button.appendChild(meaning);
 
         if (config.supplementary) {
@@ -161,6 +174,7 @@
           }, 700);
         } else {
           $('quizNext').disabled = false;
+          $('quizInlineNext').classList.remove('hidden');
         }
       } else {
         button.classList.add('wrong');
@@ -168,6 +182,8 @@
         $('quizFeedback').textContent = `✗ Chưa đúng. Đáp án: ${correctWord.meaning || correctWord[config.answer]}${extra}`;
         $('quizFeedback').style.color = '#c84d45';
         $('quizNext').disabled = false;
+        $('quizPop').classList.remove('hidden');
+        $('quizInlineNext').classList.remove('hidden');
       }
     }
 
@@ -187,6 +203,9 @@
       $('quizLimit').addEventListener('change', start);
       $('quizSource')?.addEventListener('change', start);
       $('quizRestart').addEventListener('click', start);
+      $('quizInlineNext').addEventListener('click', next);
+      $('quizPopRetry').addEventListener('click', render);
+      $('quizPopRestart').addEventListener('click', start);
       $('quizNext').addEventListener('click', next);
     }
 

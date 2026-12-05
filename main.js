@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const XLSX = require('xlsx');
@@ -25,20 +25,35 @@ function readSavedData() {
 
 function saveData(data) {
   fs.mkdirSync(path.dirname(dataFile()), { recursive: true });
-  fs.writeFileSync(dataFile(), JSON.stringify(data, null, 2), 'utf8');
+  const tmp = dataFile() + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, dataFile());
   return true;
 }
 
 function readSettings() {
-  const settings = readJson(settingsFile(), { autoNextCorrect: true });
-  return { autoNextCorrect: settings.autoNextCorrect !== false };
+  const s = readJson(settingsFile(), {});
+  return {
+    autoNextCorrect: s.autoNextCorrect !== false,
+    useSamples: s.useSamples !== false,
+    showPinyin: s.showPinyin !== false,
+    theme: s.theme === 'light' ? 'light' : 'dark',
+    writeGhost: s.writeGhost !== false,
+    writeHover: s.writeHover === true
+  };
 }
 
 function saveSettings(settings) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
   fs.writeFileSync(settingsFile(), JSON.stringify({
-    autoNextCorrect: settings?.autoNextCorrect !== false
+    autoNextCorrect: settings?.autoNextCorrect !== false,
+    useSamples: settings?.useSamples !== false,
+    showPinyin: settings?.showPinyin !== false,
+    theme: settings?.theme === 'light' ? 'light' : 'dark',
+    writeGhost: settings?.writeGhost !== false,
+    writeHover: settings?.writeHover === true
   }, null, 2), 'utf8');
+  applyOverlay(settings?.theme === 'light' ? 'light' : 'dark');
   return true;
 }
 
@@ -56,27 +71,48 @@ function hasHeader(rows) {
   );
 }
 
+async function netJson(url) {
+  const response = await net.fetch(url, { signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
 async function translateWithGoogle(text, target = 'vi') {
   const source = clean(text);
   if (!source) return '';
-  const url = new URL('https://translate.googleapis.com/translate_a/single');
-  url.searchParams.set('client', 'gtx');
-  url.searchParams.set('sl', 'zh-CN');
-  url.searchParams.set('tl', target);
-  url.searchParams.set('dt', 't');
-  url.searchParams.set('q', source);
+  const errors = [];
+  try {
+    const url = new URL('https://translate.googleapis.com/translate_a/single');
+    url.searchParams.set('client', 'gtx');
+    url.searchParams.set('sl', 'zh-CN');
+    url.searchParams.set('tl', target);
+    url.searchParams.set('dt', 't');
+    url.searchParams.set('q', source);
+    const payload = await netJson(url.toString());
+    const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
+    if (translated) return translated;
+    errors.push('Google: không có kết quả');
+  } catch (error) {
+    errors.push(`Google: ${error.message}`);
+  }
+  try {
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(source)}&langpair=zh-CN|${target === 'en' ? 'en' : 'vi'}`;
+    const payload = await netJson(url);
+    const translated = String(payload?.responseData?.translatedText || '').trim();
+    if (translated && !/MYMEMORY WARNING/i.test(translated)) return translated;
+    errors.push('MyMemory: không có kết quả');
+  } catch (error) {
+    errors.push(`MyMemory: ${error.message}`);
+  }
+  throw new Error(errors.join(' | '));
+}
 
-  const response = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 FlashcardChinese/1.0' },
-    signal: AbortSignal.timeout(15000)
-  });
-  if (!response.ok) throw new Error(`Google Translate HTTP ${response.status}`);
-  const payload = await response.json();
-  const translated = Array.isArray(payload?.[0])
-    ? payload[0].map(part => part?.[0] || '').join('').trim()
-    : '';
-  if (!translated) throw new Error('Google Translate không trả về nội dung.');
-  return translated;
+const overlays = {
+  dark: { color: '#15171a', symbolColor: '#ffffff', height: 28 },
+  light: { color: '#f3f5f6', symbolColor: '#081c36', height: 28 }
+};
+function applyOverlay(theme) {
+  try { mainWindow?.setTitleBarOverlay?.(overlays[theme] || overlays.dark); } catch {}
 }
 
 function createWindow() {
@@ -85,7 +121,10 @@ function createWindow() {
     height: 850,
     minWidth: 900,
     minHeight: 650,
-    backgroundColor: '#f5f7fb',
+    backgroundColor: '#1b2029',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: overlays[readSettings().theme],
+    autoHideMenuBar: true,
     title: 'Flashcard Chinese',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -165,6 +204,10 @@ app.whenReady().then(() => {
         }
       }
 
+      const prev = readSavedData();
+      const done = new Map(prev.words.filter(w => w.mastered).map(w => [`${w.han}|${w.pinyin}`, true]));
+      words.forEach(w => { if (done.has(`${w.han}|${w.pinyin}`)) w.mastered = true; });
+      if (!sentences.length) sentences.push(...prev.sentences);
       saveData({ words, sentences });
       return {
         words, sentences,
