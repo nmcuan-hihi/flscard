@@ -20,6 +20,7 @@
   <button id="importBtn" class="nav-item" data-tip="Nhập từ Excel" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><path d="M7 18a4 4 0 010-8 5 5 0 019.5-1A3.5 3.5 0 0117 18z"/><path d="M12 16v-4m-2 2l2-2 2 2"/></svg></button>
   <button class="nav-item active" data-view="flash" data-tip="Flashcard" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><i id="badge" class="badge hidden">0</i></button>
   <button class="nav-item" data-view="quiz" data-tip="Trắc nghiệm" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><path d="M4 8V5h3M17 4h3v3M20 16v3h-3M7 20H4v-3"/><path d="M9 12l2 2 4-4"/></svg></button>
+  <button class="nav-item" data-view="answer" data-tip="Trả lời (gõ đáp án)" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
   <button class="nav-item" data-view="sentence" data-tip="Ghép câu" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/></svg></button>
   <button id="gearBtn" class="nav-item" data-tip="Cài đặt" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1m0-12.8l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
   <button id="railAdd" class="nav-item" data-tip="Thêm từ mới" data-pos="r"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 10h18"/></svg></button>
@@ -105,6 +106,7 @@
       <div class="date-chip"><span id="sentenceCount">0 / 0</span></div>
       <div class="msg in"><div class="avatar sm">文</div><div class="bubble"><small>Dịch sang tiếng Trung</small><div id="sentenceVietnamese" class="sentence-vietnamese"></div></div></div>
       <div class="msg out"><div class="bubble out"><div id="selectedWords" class="selected-words"></div></div></div>
+      <div id="hintMsg" class="msg in hidden"><div class="avatar sm">💡</div><div class="bubble"><small>Gợi ý · đáp án</small><div id="hintTiles" class="selected-words"></div><div id="hintText" class="hint-text"></div></div></div>
       <div id="sentenceFeedback" class="sentence-feedback"></div>
       <div class="msg in"><div class="avatar sm">字</div><div class="bubble"><div id="wordBank" class="word-bank"></div></div></div>
     </div>
@@ -124,6 +126,23 @@
     <div class="chat"><div class="date-chip"><span id="vocabSubtitle"></span></div>
       <div class="table-wrap"><table><thead><tr><th>#</th><th>Hán</th><th>Pinyin</th><th>Tiếng Việt</th><th>English</th><th>Trạng thái</th><th></th></tr></thead><tbody id="vocabBody"></tbody></table></div></div>
     <div class="composer"><div class="inputline"><input id="searchInput" class="search" placeholder="Nhập chữ Hán, Pinyin hoặc nghĩa để tìm..."></div></div>
+  </section>
+
+  <section id="answerView" class="view hidden">
+    <div class="chat" id="ansChat"></div>
+    <div class="composer">
+      <div class="toolbar">
+        <span class="pill">Đúng <b id="ansScore">0</b></span><span class="grow"></span>
+        <button id="ansSuggestToggle" class="ib tog on" data-tip="Gợi ý gõ chữ" data-pos="t"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3 11v2h6v-2a6 6 0 00-3-11z"/></svg></button>
+        <button id="ansSkip" class="ib" data-tip="Xem đáp án và bỏ qua" data-pos="t"><svg class="ico" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button id="ansRestart" class="ib" data-tip="Làm lại từ đầu" data-pos="t"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8M4 4v5h5"/></svg></button>
+      </div>
+      <div class="inputline">
+        <div id="ansSuggest" class="suggest hidden"></div>
+        <input id="ansInput" class="search" placeholder="Nhập pinyin hoặc nghĩa tiếng Việt, Enter để gửi..." autocomplete="off">
+        <button id="ansSend" class="send" data-tip="Gửi" data-pos="t"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+      </div>
+    </div>
   </section>
 
   <section id="writeView" class="view hidden">
@@ -163,7 +182,7 @@
     <div><b id="totalStat">0</b><span>Tổng từ</span></div><div><b id="masteredStat">0</b><span>Đã thuộc</span></div>
     <div><b id="reviewStat">0</b><span>Cần ôn</span></div><div><b id="progressStat">0%</b><span>Tiến độ</span></div></div>
   <div class="sec"><b>Hướng dẫn nhanh</b><svg class="ico s" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></div>
-  <ul class="tips"><li>Flashcard: lật thẻ, đánh dấu thuộc</li><li>Trắc nghiệm: 7 hướng kiểm tra</li><li>Ghép câu: 48 câu mẫu (có câu dài) + câu của bạn</li><li>Viết chữ: kéo hoặc rê chuột, bật/tắt chữ mờ</li><li>Từ vựng: tìm kiếm, lọc theo trạng thái</li></ul>
+  <ul class="tips"><li>Flashcard: lật thẻ, đánh dấu thuộc</li><li>Trắc nghiệm: 7 hướng kiểm tra</li><li>Ghép câu: 48 câu mẫu (có câu dài) + câu của bạn</li><li>Trả lời: gõ pinyin/nghĩa, có gợi ý đủ dấu</li><li>Viết chữ: kéo hoặc rê chuột, bật/tắt chữ mờ</li><li>Từ vựng: tìm kiếm, lọc theo trạng thái</li></ul>
 </aside>
 </div>
 
@@ -184,5 +203,5 @@
 <script src="src/modules/translation/google-translate.js"></script><script src="src/modules/flashcard/flashcard.js"></script>
 <script src="src/modules/quiz/quiz-settings.js"></script><script src="src/modules/quiz/quiz.js"></script>
 <script src="src/modules/sentence/sample-sentences.js"></script><script src="src/modules/sentence/sentence.js"></script>
-<script src="src/modules/vocabulary/vocabulary.js"></script><script src="src/modules/write/write.js"></script><script src="src/app.js"></script>
+<script src="src/modules/vocabulary/vocabulary.js"></script><script src="src/modules/write/write.js"></script><script src="src/modules/answer/answer.js"></script><script src="src/app.js"></script>
 </body></html>

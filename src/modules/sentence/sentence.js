@@ -51,6 +51,7 @@
       S.tokens = tokenize(S.cur);
       S.selected = [];
       S.checked = false;
+      S.showNums = false;
       const used = new Set(S.tokens.map(t => t.han));
       const extra = shuffle([...lexicon().entries()].filter(([han]) => !used.has(han)))
         .slice(0, 3).map(([han, pinyin], i) => ({ han, pinyin, bankId: `x${i}` }));
@@ -60,10 +61,16 @@
       $('sentenceFeedback').textContent = '';
       $('sentenceFeedback').className = 'sentence-feedback';
       $('sentencePop').classList.add('hidden');
+      $('hintMsg').classList.add('hidden');
       render();
     }
 
-    function tile(token, onClick, cls) {
+    let drag = null;
+    const tilesOf = () => [...$('selectedWords').querySelectorAll('.selected-tile')];
+    const clearMarker = () => document.querySelectorAll('#selectedWords .drop-before, #selectedWords .drop-after')
+      .forEach(el => el.classList.remove('drop-before', 'drop-after'));
+
+    function tile(token, onClick, cls, opts = {}) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `word-tile ${cls}`;
@@ -74,6 +81,22 @@
       py.className = 'tile-pinyin';
       py.textContent = state.settings.showPinyin === false ? '' : (token.pinyin || '');
       b.append(han, py);
+      if (opts.num) {
+        const n = document.createElement('i');
+        n.className = 'num';
+        n.textContent = opts.num;
+        b.append(n);
+      }
+      if (opts.drag) {
+        b.draggable = true;
+        b.addEventListener('dragstart', event => {
+          drag = opts.drag;
+          event.dataTransfer.setData('text/plain', token.han);
+          event.dataTransfer.effectAllowed = 'move';
+          b.classList.add('dragging');
+        });
+        b.addEventListener('dragend', () => { drag = null; b.classList.remove('dragging'); clearMarker(); });
+      }
       b.addEventListener('click', onClick);
       return b;
     }
@@ -84,24 +107,69 @@
       if (!S.selected.length) {
         const ph = document.createElement('span');
         ph.className = 'placeholder';
-        ph.textContent = 'Bấm các từ bên dưới để ghép câu...';
+        ph.textContent = 'Bấm hoặc kéo các từ bên dưới lên đây...';
         sel.appendChild(ph);
       }
       S.selected.forEach((t, i) => sel.appendChild(tile(t, () => {
         if (S.checked) return;
         S.selected.splice(i, 1);
         render();
-      }, 'selected-tile')));
+      }, 'selected-tile', { num: S.showNums ? i + 1 : 0, drag: S.checked ? null : { type: 'sel', index: i } })));
 
       const bank = $('wordBank');
       bank.innerHTML = '';
       S.bank.forEach(t => {
-        const used = S.selected.some(s => s.bankId === t.bankId);
+        const at = S.selected.findIndex(s => s.bankId === t.bankId);
+        const used = at >= 0;
         bank.appendChild(tile(t, () => {
           if (S.checked || used) return;
           S.selected.push(t);
           render();
-        }, used ? 'bank-tile used' : 'bank-tile'));
+        }, used ? 'bank-tile used' : 'bank-tile', {
+          num: used && S.showNums ? at + 1 : 0,
+          drag: used || S.checked ? null : { type: 'bank', id: t.bankId }
+        }));
+      });
+    }
+
+    function dropIndex(event) {
+      const tiles = tilesOf();
+      for (let i = 0; i < tiles.length; i++) {
+        const r = tiles[i].getBoundingClientRect();
+        if (event.clientY < r.top) return i;
+        if (event.clientY <= r.bottom && event.clientX < r.left + r.width / 2) return i;
+      }
+      return tiles.length;
+    }
+
+    function bindDrop() {
+      const area = $('selectedWords').closest('.bubble');
+      area.addEventListener('dragover', event => {
+        if (S.checked || !drag) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        clearMarker();
+        const tiles = tilesOf();
+        const idx = dropIndex(event);
+        if (idx < tiles.length) tiles[idx].classList.add('drop-before');
+        else if (tiles.length) tiles[tiles.length - 1].classList.add('drop-after');
+      });
+      area.addEventListener('dragleave', event => { if (!area.contains(event.relatedTarget)) clearMarker(); });
+      area.addEventListener('drop', event => {
+        event.preventDefault();
+        if (S.checked || !drag) return;
+        let idx = dropIndex(event);
+        clearMarker();
+        if (drag.type === 'bank') {
+          const item = S.bank.find(t => t.bankId === drag.id);
+          if (item && !S.selected.some(t => t.bankId === item.bankId)) S.selected.splice(idx, 0, item);
+        } else {
+          const [moved] = S.selected.splice(drag.index, 1);
+          if (idx > drag.index) idx--;
+          S.selected.splice(idx, 0, moved);
+        }
+        drag = null;
+        render();
       });
     }
 
@@ -127,16 +195,28 @@
       }
     }
 
+    function showHint() {
+      const box = $('hintTiles');
+      box.innerHTML = '';
+      S.tokens.forEach((t, i) => box.appendChild(tile(t, () => {}, 'static', { num: i + 1 })));
+      const pinyin = S.tokens.map(t => t.pinyin).join(' ').trim();
+      $('hintText').textContent = `${S.cur.zh}${pinyin ? '  ·  ' + pinyin : ''}`;
+      $('hintMsg').classList.remove('hidden');
+    }
+
     function hint() {
       if (!S.cur || S.checked) return;
       let i = 0;
       while (i < S.selected.length && S.selected[i].han === S.tokens[i]?.han) i++;
       S.selected = S.selected.slice(0, i);
       const want = S.tokens[i];
-      if (!want) return;
-      const item = S.bank.find(t => t.han === want.han && !S.selected.some(s => s.bankId === t.bankId));
-      if (item) S.selected.push(item);
+      if (want) {
+        const item = S.bank.find(t => t.han === want.han && !S.selected.some(s => s.bankId === t.bankId));
+        if (item) S.selected.push(item);
+      }
+      S.showNums = true;
       render();
+      showHint();
     }
 
     function speak() {
@@ -209,6 +289,7 @@
       $('addVi').addEventListener('input', () => { S.addAuto = false; });
       $('addTranslate').addEventListener('click', autoTranslate);
       $('settingsBtn').addEventListener('click', syncSettings);
+      bindDrop();
       $('sentencePopNext').addEventListener('click', next);
       $('sentencePopRetry').addEventListener('click', () => { S.score = Math.max(0, S.score - 1); load(); });
       // Enter = gửi câu; nếu đã đúng thì Enter = câu tiếp theo

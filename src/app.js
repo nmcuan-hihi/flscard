@@ -16,14 +16,15 @@
   const sentence = window.FlashcardSentenceModule.create(context);
   const vocabulary = window.FlashcardVocabularyModule.create(context);
   const write = window.FlashcardWriteModule.create(context);
+  const typing = window.FlashcardAnswerModule.create(context);
 
   function setView(next) {
     state.view = next;
     document.querySelectorAll('.nav-item').forEach(button => {
       button.classList.toggle('active', button.dataset.view === next);
     });
-    const titles = { flash: 'Flashcard', quiz: 'Trắc nghiệm', sentence: 'Ghép câu', vocab: 'Từ vựng', write: 'Viết chữ' };
-    const subs = { flash: 'Nhấn vào thẻ để xem đáp án', quiz: 'Chọn đáp án đúng', sentence: 'Sắp xếp các từ thành câu tiếng Trung', vocab: 'Danh sách từ đã nhập', write: 'Kéo chuột viết theo chữ mờ, chọn từ ở danh sách bên trái' };
+    const titles = { flash: 'Flashcard', quiz: 'Trắc nghiệm', sentence: 'Ghép câu', vocab: 'Từ vựng', write: 'Viết chữ', answer: 'Trả lời' };
+    const subs = { flash: 'Nhấn vào thẻ để xem đáp án', quiz: 'Chọn đáp án đúng', sentence: 'Sắp xếp các từ thành câu tiếng Trung', vocab: 'Danh sách từ đã nhập', write: 'Kéo chuột viết theo chữ mờ, chọn từ ở danh sách bên trái', answer: 'Nhìn chữ Hán, gõ pinyin hoặc nghĩa tiếng Việt (không cần gõ dấu)' };
     utils.$('pageSub').textContent = subs[next] || '';
     utils.$('pageTitle').textContent = titles[next] || 'Flashcard';
     utils.updateStats(state);
@@ -39,6 +40,7 @@
     }
     if (next === 'vocab') vocabulary.render();
     if (next === 'write') write.render();
+    if (next === 'answer') typing.render();
   }
 
   async function importExcel() {
@@ -224,6 +226,7 @@
     sentence.bind();
     vocabulary.bind();
     write.bind();
+    typing.bind();
 
     const [saved, savedSettings] = await Promise.all([
       window.FlashcardStorage.loadData(),

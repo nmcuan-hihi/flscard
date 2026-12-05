@@ -73,3 +73,18 @@ select{height:34px;border:0;border-radius:6px;background:var(--input);padding:0 
 
 .write-wrap{display:flex;justify-content:center;margin:12px 0}.write-board{padding:12px;max-width:none}#writeCanvas{display:block;touch-action:none;cursor:crosshair;border-radius:6px}
 .write-info{font-size:18px;margin-top:2px}.write-info b{font-family:"KaiTi","楷体","STKaiti",serif;font-size:22px}.ib.tog.on{background:var(--acc);color:#fff}
+
+.word-tile{position:relative}.num{position:absolute;right:5px;bottom:2px;font-size:10px;font-style:normal;font-weight:700;color:var(--sub)}.selected-tile .num{color:#dbe8ff}
+.word-tile.static{cursor:default}.word-tile.static:hover{border-color:var(--line)}.hint-text{margin-top:8px;color:var(--sub);font-size:14px}
+.selected-tile[draggable=true],.bank-tile[draggable=true]{cursor:grab}.dragging{opacity:.35}.drop-before{box-shadow:-5px 0 0 -1px var(--acc)}.drop-after{box-shadow:5px 0 0 -1px var(--acc)}
+
+/* huy hiệu số thứ tự nổi ở góc dưới phải ô chữ, giống thông báo tin nhắn chưa đọc */
+.num{right:-7px;bottom:-7px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#f0393f;color:#fff!important;font-size:11px;line-height:1;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bubble);z-index:2}
+.bubble.out .num{box-shadow:0 0 0 2px var(--own)}.bank-tile.used .num{opacity:1}.bank-tile.used{overflow:visible}
+/* chế độ trả lời */
+.bubble.own{background:var(--own);min-width:0;min-height:0;align-self:flex-end}.ans-han{font-size:48px;font-weight:600;font-family:"KaiTi","楷体","STKaiti","Kaiti SC","Noto Sans SC",serif;margin-top:4px}
+.ans-note.good{color:var(--ok);font-weight:500}.ans-note.bad{color:var(--bad);font-weight:500}.ans-note span{color:var(--txt);font-weight:400}
+.inputline{position:relative;align-items:center}.inputline .search{height:38px;font-size:15px;color:var(--txt)}
+.suggest{position:absolute;left:14px;bottom:calc(100% + 2px);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.4);min-width:320px;max-width:560px;padding:4px;z-index:30}
+.sg{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:7px 10px;border-radius:6px;text-align:left}.sg:hover{background:var(--hover)}
+.sg i{font-style:normal;width:20px;height:20px;border-radius:4px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}.sg small{margin-left:auto;color:var(--sub)}
