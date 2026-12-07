@@ -1,4 +1,4 @@
-:root[data-theme=dark]{--title:#15171a;--rail:#1b1d21;--railact:#2d3036;--railic:#c9cdd5;--panel:#1f242c;--chat:#1b2029;--bubble:#262d39;--own:#1d4f9f;--sel:#2b3b57;--hover:#262c37;--line:#2e3542;--txt:#e8eaee;--sub:#8f9aad;--input:#2a313c;--acc:#2f8bff;--ok:#2fbf71;--warn:#f5a524;--bad:#f0575f}
+:root[data-theme=dark]{--title:#121416;--rail:#121416;--railact:#1e2022;--railic:#b4bcc7;--panel:#22262b;--chat:#16191d;--bubble:#282d33;--own:#0b4a96;--sel:#1f344d;--hover:#2b3036;--line:#181b1e;--txt:#dfe2e7;--sub:#828d9a;--input:#16191d;--acc:#2e89ff;--ok:#2fbf71;--warn:#f5a524;--bad:#f0575f}
 :root[data-theme=light]{--title:#f3f5f6;--rail:#0068ff;--railact:#0052cc;--railic:#fff;--panel:#fff;--chat:#e2e9f1;--bubble:#fff;--own:#cfe2ff;--sel:#e5efff;--hover:#f3f5f6;--line:#e4e8ee;--txt:#081c36;--sub:#7589a3;--input:#eaedf0;--acc:#0068ff;--ok:#12a150;--warn:#c76a00;--bad:#d9363e}
 :root{font-family:Roboto,"Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:14px;color:var(--txt)}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:var(--chat)}button,input,select{font:inherit;color:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -88,3 +88,33 @@ select{height:34px;border:0;border-radius:6px;background:var(--input);padding:0 
 .suggest{position:absolute;left:14px;bottom:calc(100% + 2px);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.4);min-width:320px;max-width:560px;padding:4px;z-index:30}
 .sg{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:7px 10px;border-radius:6px;text-align:left}.sg:hover{background:var(--hover)}
 .sg i{font-style:normal;width:20px;height:20px;border-radius:4px;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}.sg small{margin-left:auto;color:var(--sub)}
+
+/* ===== Zalo clone: kích thước/chữ lấy từ file Zalo (conv-item 78px, cột 344px, font SegoeuiPc) ===== */
+:root{font-family:"SegoeuiPc","Segoe UI","San Francisco","Helvetica Neue",Helvetica,"Lucida Grande",Roboto,Ubuntu,Tahoma,"Microsoft Sans Serif",Arial,sans-serif;letter-spacing:.2px}
+.rail{padding-top:14px;gap:8px}.avatar.me{width:40px;height:40px;font-size:18px;border:0;margin-bottom:10px}
+.nav-item .ico{width:28px;height:28px}.nav-item.active .ico{color:#fff}.nav-item.fillable.active .ico{fill:currentColor}
+.panel{width:344px;position:relative}.info{width:344px;overflow:hidden;display:flex;flex-direction:column}.app:not(.info-open) .info{display:none}
+.panel-head{display:grid;grid-template-columns:1fr 32px 32px;gap:6px;align-items:center;padding:12px 16px 8px}.search-box{height:32px;border-radius:6px}
+.panel-head .ib{width:32px;height:32px;border-radius:50%}.ib.sm{width:28px;height:28px}
+.panel-tabs{height:40px;align-items:center;gap:18px;padding:0 12px 0 16px;border-bottom:0;position:relative}.panel-tabs b{height:100%;display:flex;align-items:center;font-size:14px}
+.panel-tabs b.on{border-bottom:2px solid var(--acc)}.sortbtn{display:flex;align-items:center;gap:2px;border:0;background:none;color:var(--txt);font-size:13px;padding:4px 6px;border-radius:6px}.sortbtn:hover{background:var(--hover)}
+.menu2{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:60}.menu2 button{display:block;width:100%;border:0;background:none;text-align:left;padding:9px 12px;border-radius:6px;font-size:14px}.menu2 button:hover{background:var(--hover)}
+.item{height:78px;padding:0 12px;margin:0}.item .avatar{width:48px;height:48px}.item-top b{font-size:16px}.item-text>span{font-size:14px;line-height:21px}.when{font-size:12px}
+.topbar{height:68px;padding:0 16px}.top-title h1{font-size:18px}.top-title small{font-size:14px}.ib.lg{width:36px;height:36px}
+.pinned{background:var(--panel);box-shadow:none;border:1px solid var(--line)}
+.chat{padding:16px 24px 8px}.msg{gap:12px}.bubble{border-radius:8px;padding:8px 12px;box-shadow:none}.bubble small{font-size:13px}
+.date-chip span{background:var(--panel);font-weight:400;font-size:13px;padding:3px 12px;border-radius:12px;color:var(--txt)}
+.bubble[data-stamp]::after{content:attr(data-stamp);display:block;margin-top:4px;font-size:12px;color:var(--sub)}.bubble.own::after,.bubble.out::after{color:#b9d3ff}
+.toolbar{padding:6px 12px;gap:4px}.toolbar .ib{width:40px;height:34px}.inputline{padding:6px 16px 14px}
+/* panel thông tin (clone "Thông tin nhóm") */
+.info-head{height:68px;flex-shrink:0}.info-scroll{flex:1;overflow:auto;background:var(--chat)}
+.info-top{padding:16px;background:var(--panel);border-bottom:0;margin-bottom:8px}.info-top h2{font-size:18px;margin:10px 0 16px}
+.isec{background:var(--panel);margin-bottom:8px}.isec-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;cursor:pointer}.isec-h b{font-size:15px}.isec.collapsed .isec-b{display:none}.isec.collapsed .isec-h .ico{transform:rotate(-90deg)}
+.isec-b{padding:0 0 10px}.isec .stat-grid{border:0;padding:0 16px 6px}
+.irow{display:flex;align-items:center;gap:12px;width:100%;height:44px;padding:0 16px;border:0;background:none;text-align:left;font-size:14px}.irow:hover{background:var(--hover)}.irow span{flex:1}.irow em{font-style:normal;color:var(--sub)}.irow.red{color:var(--bad)}
+.thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 16px}.thumb{aspect-ratio:1;border:0;border-radius:6px;background:var(--input);font-size:22px;font-family:"KaiTi","楷体","STKaiti","Kaiti SC","Noto Sans SC",serif}.thumb:hover{outline:1px solid var(--acc)}
+.wide-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;height:34px;border:0;border-radius:6px;background:var(--hover);font-weight:500}.wide-btn:hover{filter:brightness(1.15)}
+.frow{display:flex;gap:12px;align-items:center;padding:8px 16px}.ficon{width:40px;height:40px;border-radius:8px;background:rgba(47,191,113,.2);color:var(--ok);display:grid;place-items:center;font-size:20px;font-family:"KaiTi","楷体","STKaiti",serif}
+.ftext b{display:block;font-weight:500}.ftext span{font-size:13px;color:var(--sub)}.info-empty{padding:4px 16px 8px;color:var(--sub);font-size:13px}.isec.danger .isec-b{padding:6px 0}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.panel-head>*{min-width:0}.search-box input{width:100%}

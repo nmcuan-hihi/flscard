@@ -41,6 +41,7 @@
     if (next === 'vocab') vocabulary.render();
     if (next === 'write') write.render();
     if (next === 'answer') typing.render();
+    stampBubbles();
   }
 
   async function importExcel() {
@@ -62,6 +63,7 @@
     flashcard.render();
     vocabulary.render();
     renderPanel();
+    stampBubbles();
 
     const missingCount = state.words.reduce((count, word) => count + (!String(word.meaning || '').trim() ? 1 : 0) + (!String(word.english || '').trim() ? 1 : 0), 0);
     if (missingCount) {
@@ -85,6 +87,7 @@
   }
 
   let panelFilter = 'all';
+  let panelSort = 'default';
   function renderPanel() {
     const list = utils.$('panelList');
     const q = utils.$('panelSearch').value.trim().toLowerCase();
@@ -93,7 +96,11 @@
     utils.$('headSub').textContent = `${state.words.length} từ vựng · ${state.words.length - review} đã thuộc`;
     utils.$('badge').textContent = review > 99 ? '99+' : review;
     utils.$('badge').classList.toggle('hidden', !review);
-    state.words.forEach((word, index) => {
+    renderInfo();
+    const entries = state.words.map((word, index) => ({ word, index }));
+    if (panelSort === 'pinyin') entries.sort((x, y) => String(x.word.pinyin).localeCompare(String(y.word.pinyin)));
+    if (panelSort === 'recent') entries.reverse();
+    entries.forEach(({ word, index }) => {
       if (panelFilter === 'review' && word.mastered) return;
       const hay = `${word.han} ${word.pinyin} ${word.meaning} ${word.english}`.toLowerCase();
       if (q && !hay.includes(q)) return;
@@ -121,6 +128,59 @@
       list.appendChild(item);
     });
   }
+  function stampBubbles() {
+    const time = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    document.querySelectorAll('.bubble:not(.flash-card):not(.write-board)').forEach(bubble => {
+      if (!bubble.dataset.stamp) bubble.dataset.stamp = time;
+    });
+  }
+
+  function renderInfo() {
+    const grid = utils.$('infoRecent');
+    grid.replaceChildren();
+    const recent = state.words.slice(-8).reverse();
+    recent.forEach(word => {
+      const tile = document.createElement('button');
+      tile.className = 'thumb';
+      tile.textContent = [...word.han].slice(0, 2).join('');
+      tile.title = `${word.han} ${word.pinyin || ''}`;
+      tile.addEventListener('click', () => {
+        state.flashcard.index = state.words.indexOf(word);
+        state.flashcard.flipped = false;
+        setView('flash');
+      });
+      grid.appendChild(tile);
+    });
+    utils.$('infoRecentBox').classList.toggle('hidden', !recent.length);
+    const done = utils.$('infoDone');
+    done.replaceChildren();
+    const mastered = state.words.filter(word => word.mastered);
+    if (!mastered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'info-empty';
+      empty.textContent = 'Chưa có từ nào đã thuộc.';
+      done.appendChild(empty);
+    }
+    mastered.slice(0, 3).forEach(word => {
+      const row = document.createElement('div');
+      row.className = 'frow';
+      const icon = document.createElement('div');
+      icon.className = 'ficon';
+      icon.textContent = [...word.han][0] || '?';
+      const text = document.createElement('div');
+      text.className = 'ftext';
+      const title = document.createElement('b');
+      title.textContent = `${word.han}  ${word.pinyin || ''}`;
+      const sub = document.createElement('span');
+      window.FlashcardTrans.fill(sub, word, 'meaning');
+      text.append(title, sub);
+      row.append(icon, text);
+      done.appendChild(row);
+    });
+    utils.$('infoSentences').textContent = `${state.sentences.length} câu của bạn`;
+    utils.$('infoTheme').textContent = state.settings.theme === 'light' ? 'Sáng' : 'Tối';
+  }
+
   window.FlashcardPanel = { refresh: renderPanel };
 
   const THEME_ICON = {
@@ -142,6 +202,41 @@
 
   function bindNavigation() {
     if (/Mac/i.test(navigator.platform)) document.body.classList.add('mac');
+    const closeMenus = () => ['sortMenu', 'moreMenu'].forEach(id => utils.$(id).classList.add('hidden'));
+    document.addEventListener('click', closeMenus);
+    utils.$('sortBtn').addEventListener('click', event => { event.stopPropagation(); const open = utils.$('sortMenu').classList.contains('hidden'); closeMenus(); utils.$('sortMenu').classList.toggle('hidden', !open); });
+    utils.$('moreBtn').addEventListener('click', event => { event.stopPropagation(); const open = utils.$('moreMenu').classList.contains('hidden'); closeMenus(); utils.$('moreMenu').classList.toggle('hidden', !open); });
+    utils.$('sortMenu').querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+      panelSort = button.dataset.sort;
+      utils.$('sortBtn').firstChild.textContent = button.textContent === 'Mặc định' ? 'Phân loại ' : `${button.textContent} `;
+      renderPanel();
+    }));
+    utils.$('moreShuffle').addEventListener('click', () => utils.$('shuffleBtn').click());
+    utils.$('moreImport').addEventListener('click', () => utils.$('importBtn').click());
+    utils.$('headSearch').addEventListener('click', () => utils.$('panelSearch').focus());
+    document.querySelectorAll('.isec-h').forEach(head => head.addEventListener('click', () => head.parentElement.classList.toggle('collapsed')));
+    utils.$('actAddWord').addEventListener('click', () => utils.$('railAdd').click());
+    utils.$('actReview').addEventListener('click', () => utils.$('railReview').click());
+    utils.$('actAddSentence').addEventListener('click', () => { setView('sentence'); utils.$('sentenceAdd').click(); });
+    utils.$('actSentCount').addEventListener('click', () => setView('sentence'));
+    utils.$('actAllWords').addEventListener('click', () => setView('vocab'));
+    utils.$('actTheme').addEventListener('click', () => setTheme(state.settings.theme === 'dark' ? 'light' : 'dark'));
+    utils.$('actStudySettings').addEventListener('click', () => utils.$('settingsBtn').click());
+    utils.$('actReset').addEventListener('click', async () => {
+      if (!window.confirm('Đặt lại tiến độ: tất cả từ sẽ về trạng thái "cần ôn". Tiếp tục?')) return;
+      state.words.forEach(word => { word.mastered = false; });
+      await utils.saveWords(state);
+      utils.updateStats(state); renderPanel(); vocabulary.render(); flashcard.render();
+      utils.toast('Đã đặt lại tiến độ học');
+    });
+    utils.$('actClearSent').addEventListener('click', async () => {
+      if (!state.sentences.length) return utils.toast('Chưa có câu nào do bạn thêm.');
+      if (!window.confirm(`Xóa ${state.sentences.length} câu bạn đã thêm? (Câu mẫu có sẵn không bị xóa)`)) return;
+      state.sentences = [];
+      await utils.saveWords(state);
+      sentence.start(); renderPanel();
+      utils.toast('Đã xóa các câu đã thêm');
+    });
     const menu = utils.$('menu');
     utils.$('gearBtn').addEventListener('click', event => { event.stopPropagation(); menu.classList.toggle('hidden'); });
     document.addEventListener('click', () => menu.classList.add('hidden'));
@@ -198,7 +293,6 @@
       setView('quiz');
       quiz.start();
     });
-    utils.$('actAdd').addEventListener('click', openAdd);
     utils.$('actImport').addEventListener('click', () => utils.$('importBtn').click());
     utils.$('actShuffle').addEventListener('click', () => utils.$('shuffleBtn').click());
     utils.$('actSettings').addEventListener('click', () => utils.$('settingsBtn').click());
