@@ -283,3 +283,38 @@ select{background:var(--input);color:var(--txt);border-radius:5px}.pill{backgrou
 .isec{margin:0 0 8px;border-top:0}.isec-h{padding:0 16px;height:48px}.isec-h b{font-size:16px;font-weight:600}.isec-h .tri{width:20px;height:20px;color:var(--acc)}.isec.collapsed .isec-h .tri{transform:rotate(-90deg)}
 .irow{height:48px;font-size:15px;font-weight:400;gap:14px}.irow .ico{width:20px;height:20px}
 .thumbs{gap:4px;padding:0 16px}.thumb{border-radius:4px}.wide-btn{height:36px;margin-top:12px}
+
+.brand-avatar {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  isolation: isolate;
+}
+
+.brand-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: inherit;
+  z-index: 1;
+}
+.rail .brand-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+.rail .brand-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  margin: 0;
+}
