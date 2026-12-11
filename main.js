@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, net } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, shell } = require('electron');
+const { pathToFileURL } = require('url');
 const path = require('path');
 const fs = require('fs');
 const XLSX = require('xlsx');
@@ -37,9 +38,10 @@ function readSettings() {
     autoNextCorrect: s.autoNextCorrect !== false,
     useSamples: s.useSamples !== false,
     showPinyin: s.showPinyin !== false,
-    theme: s.theme === 'light' ? 'light' : 'dark',
+    theme: s.theme === 'dark' ? 'dark' : 'light',
     writeGhost: s.writeGhost !== false,
-    writeHover: s.writeHover === true
+    writeHover: s.writeHover === true,
+    fakeChat: s.fakeChat === true
   };
 }
 
@@ -49,11 +51,11 @@ function saveSettings(settings) {
     autoNextCorrect: settings?.autoNextCorrect !== false,
     useSamples: settings?.useSamples !== false,
     showPinyin: settings?.showPinyin !== false,
-    theme: settings?.theme === 'light' ? 'light' : 'dark',
+    theme: settings?.theme === 'dark' ? 'dark' : 'light',
     writeGhost: settings?.writeGhost !== false,
-    writeHover: settings?.writeHover === true
+    writeHover: settings?.writeHover === true,
+    fakeChat: settings?.fakeChat === true
   }, null, 2), 'utf8');
-  applyOverlay(settings?.theme === 'light' ? 'light' : 'dark');
   return true;
 }
 
@@ -107,12 +109,11 @@ async function translateWithGoogle(text, target = 'vi') {
   throw new Error(errors.join(' | '));
 }
 
-const overlays = {
-  dark: { color: '#15171a', symbolColor: '#ffffff', height: 28 },
-  light: { color: '#f3f5f6', symbolColor: '#081c36', height: 28 }
-};
-function applyOverlay(theme) {
-  try { mainWindow?.setTitleBarOverlay?.(overlays[theme] || overlays.dark); } catch {}
+// Thư mục ảnh avatar cho "chế độ đoạn chat mẫu": ./avatars khi chạy dev, thư mục dữ liệu khi đã đóng gói
+function avatarDir() {
+  const dir = app.isPackaged ? path.join(app.getPath('userData'), 'avatars') : path.join(__dirname, 'avatars');
+  fs.mkdirSync(dir, { recursive: true });
+  return dir;
 }
 
 function createWindow() {
@@ -121,9 +122,7 @@ function createWindow() {
     height: 850,
     minWidth: 900,
     minHeight: 650,
-    backgroundColor: '#1b2029',
-    titleBarStyle: 'hidden',
-    titleBarOverlay: overlays[readSettings().theme],
+    backgroundColor: '#f0efef',
     autoHideMenuBar: true,
     title: 'Flashcard Chinese',
     webPreferences: {
@@ -136,6 +135,18 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  ipcMain.handle('avatars:list', () => {
+    const dir = avatarDir();
+    return fs.readdirSync(dir)
+      .filter(name => /\.(png|jpe?g|webp|gif|bmp|jpg|avif)$/i.test(name))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .map(name => ({ name, url: pathToFileURL(path.join(dir, name)).href }));
+  });
+  ipcMain.handle('avatars:open', async () => {
+    const dir = avatarDir();
+    await shell.openPath(dir);
+    return dir;
+  });
   ipcMain.handle('words:load', () => readSavedData());
   ipcMain.handle('words:save', (_event, data) => saveData(data));
   ipcMain.handle('settings:load', () => readSettings());

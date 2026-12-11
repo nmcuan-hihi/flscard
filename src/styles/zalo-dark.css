@@ -1,0 +1,107 @@
+/* =====================================================================
+   zalo-dark.css — áp NGUYÊN giao diện Zalo (bản tối/sáng đã duyệt) lên app.
+   Nạp SAU zalo.css và zalo-clone.css. Chỉ đổi màu, kích thước, kiểu hiển thị;
+   cấu trúc HTML và logic học giữ nguyên.
+   ===================================================================== */
+:root[data-theme=dark]{
+  --title:#181b1f;--rail:#181b1f;--nav-bg:#181b1f;--nav-active:#2c323a;--railact:#2c323a;--railic:#c6cad2;
+  --panel:#1d2025;--layer-background:#1d2025;--chat:#1a1d21;--bubble:#262b31;--own:#17314f;
+  --sel:#2c323a;--hover:#2c323a;--line:#121416;--input:#2c323a;
+  --txt:#e8edf3;--text-primary:#e8edf3;--sub:#8c99ab;--text-secondary:#8c99ab;--sub2:#c6cad2;
+  --acc:#3384ff;--ok:#37b361;--bad:#e94949;--chip:#2c323a;--bbd:#2c323a;--obd:#1d3f66;--bsh:none;--shadow-bubble:none
+}
+:root[data-theme=light]{
+  --title:#005ae0;--rail:#005ae0;--nav-bg:#005ae0;--nav-active:#00378a;--railact:#00378a;--railic:#fff;
+  --panel:#fff;--layer-background:#fff;--chat:#e2e9f1;--bubble:#fff;--own:#e5f1ff;
+  --sel:#e5f1ff;--hover:#e5e7eb;--line:#e4e7ec;--input:#f1f2f4;
+  --txt:#081b3a;--text-primary:#081b3a;--sub:#5a6981;--text-secondary:#5a6981;--sub2:#5a6981;
+  --acc:#0068ff;--ok:#2b974f;--bad:#c31818;--chip:rgba(0,0,0,.4);--bbd:transparent;--obd:transparent;
+  --bsh:0 0 1px rgba(21,39,71,.25),0 1px 1px rgba(21,39,71,.25);--shadow-bubble:var(--bsh)
+}
+:root{font-family:"Segoe UI","SF Pro Text","Helvetica Neue",Roboto,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;letter-spacing:.2px}
+body{background:var(--chat)}
+
+/* ---- Thanh tiêu đề ---- */
+.titlebar{height:24px;padding:0 14px 0 80px;font-size:12px;font-weight:600;background:var(--title)}
+:root[data-theme=light] .titlebar{color:#fff}
+.app{height:calc(100vh - 24px)}
+
+/* ---- Thanh trái: chỉ biểu tượng ---- */
+.rail{width:64px;background:var(--rail);align-items:center;padding:10px 0;gap:6px}
+.rail .nav__tabs__header{padding:10px 0 14px}
+.rail .nav__tabs__top,.rail .nav__tabs__bottom{gap:6px;padding-bottom:0}
+.rail .nav-item{width:48px;height:48px;border-radius:8px;color:var(--railic)}
+.rail .nav-item:hover,.rail .nav-item.active{background:var(--nav-active)}
+.rail .nav-item .ico{width:26px;height:26px}
+.rail .lb-tab-title{display:none}
+.rail .avatar.me{width:40px;height:40px}
+.rail .badge{top:-4px;right:-6px;min-width:15px;height:15px;line-height:15px;font-size:10px;box-shadow:none}
+.rail .menu{left:70px}
+
+/* ---- Cột danh sách (hội thoại) ---- */
+.panel{width:344px;background:var(--panel);border-right:1px solid var(--line)}
+.panel-head{padding:14px 12px 8px;gap:6px}
+.search-box{height:32px;background:var(--input);border-radius:6px}
+.ib{width:32px;height:32px;border-radius:6px}
+.panel-tabs{height:32px;align-items:center;gap:14px;padding:0 16px;border-bottom:0}
+.panel-tabs b{padding:4px 0;font-size:13px;font-weight:600}
+.panel-tabs b.on{border-color:var(--acc)}
+.panel-list{padding:4px 0}
+.item{height:78px;padding:10px 16px;gap:12px;border-radius:0}
+.item:hover{background:var(--hover)}.item.active{background:var(--sel)}
+.avatar[data-av]{background-color:transparent!important;background-size:cover;background-position:center;font-size:0;color:transparent;border:0}
+.item .avatar{width:48px;height:48px}
+.item.done .avatar{box-shadow:0 0 0 2px var(--ok)}
+/* chữ Hán dễ đọc: phông không chân, đậm, to; pinyin tách riêng */
+.item-top b{display:flex;align-items:baseline;gap:8px;font-weight:500}
+.item-top .han,.table-wrap td:nth-child(2){font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC","Noto Sans CJK SC","Segoe UI",sans-serif}
+.item-top .han{font-size:21px;font-weight:600;line-height:28px;color:var(--txt);letter-spacing:0}
+.item-top .py{font-size:13px;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-text>span{font-size:13.5px;margin-top:2px}
+.item .when{font-size:12px}
+
+/* ---- Khung chat ---- */
+.main{background:var(--chat)}
+.topbar{height:68px;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.topbar .avatar.sm{width:48px;height:48px}
+.top-title h1{font-size:18px;font-weight:600;line-height:1.3}
+.top-title small{font-size:13px;color:var(--sub)}
+.ib.lg{width:36px;height:36px}.ib.lg.on{background:#0068ff;color:#fff}
+.pinned{display:none}
+.chat{padding:14px 22px 10px}
+.date-chip{margin:14px 0 10px}
+.date-chip span{background:var(--chip);color:#fff;font-size:12px;font-weight:600;padding:3px 14px;border-radius:12px}
+.msg{gap:10px;margin:3px 0}
+.msg .avatar.sm{width:36px;height:36px;align-self:flex-start}
+.bubble{background:var(--bubble);border:1px solid var(--bbd);border-radius:8px;box-shadow:var(--bsh);padding:8px 12px;font-size:16px;line-height:22px;max-width:min(640px,80%)}
+.bubble.out,.bubble.own{background:var(--own);border-color:var(--obd)}
+.bubble.out{min-width:0;min-height:0}
+.bubble small{color:var(--sub);font-size:13px}
+.bubble[data-stamp]::after{margin-top:6px;font-size:12px;line-height:14px;color:var(--sub2)}
+.bubble.own::after,.bubble.out::after{color:var(--sub2)}
+
+/* ---- Thanh công cụ + ô nhập ---- */
+.composer{background:var(--panel);border-top:1px solid var(--line)}
+.toolbar{padding:8px 14px;gap:4px}
+.inputline{padding:6px 18px 12px;font-size:15px}
+.mode,select,.pill{background:var(--input)}
+.send{background:var(--acc);border-radius:6px}
+
+/* ---- Bảng thông tin bên phải ---- */
+.info{width:340px;background:var(--panel);border-left:1px solid var(--line)}
+.info-head{height:68px;font-size:18px;font-weight:600;border-bottom:0}
+.info-scroll{background:var(--line)}
+.info-top{padding:6px 16px 18px;margin-bottom:8px;background:var(--panel)}
+.info-top .avatar.big2{width:56px;height:56px}
+.info-top h2{margin:14px 0 14px;font-size:18px;font-weight:600}
+.quick i{width:36px;height:36px;background:var(--input);color:var(--txt)}
+.quick button{font-size:12px;color:var(--sub2)}
+.isec{background:var(--panel);margin-bottom:8px}
+.isec-h{padding:14px 16px 10px}.isec-h b{font-size:15px;font-weight:600}
+.thumbs{grid-template-columns:repeat(4,1fr);gap:6px;padding:0 16px}
+.thumb{width:auto;height:auto;aspect-ratio:1;background:var(--input);border-radius:4px;font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;font-size:20px;color:var(--txt)}
+.wide-btn{background:var(--input);border-radius:6px;font-weight:600;font-size:14.5px;height:34px}
+.ficon{border-radius:6px}
+.ficon,.frow .ficon{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif}
+.frow b{font-weight:600;font-size:13.5px}
+.stat-grid div{background:var(--input)}

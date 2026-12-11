@@ -1,0 +1,103 @@
+/* =====================================================================
+   zalo-clone.css  —  lớp ghi đè lên zalo.css để giống Zalo Web hơn
+   - Kích thước (px) lấy trực tiếp từ DOM/inline-style của file Zalo bạn gửi.
+   - MÀU / BÓNG / BO GÓC: đang là ước lượng. Khi có file CSS thật của Zalo,
+     chỉ cần sửa khối "TOKENS" bên dưới (tên biến đã đặt trùng tên Zalo).
+   ===================================================================== */
+
+/* ---------- TOKENS (thay bằng giá trị thật từ Zalo) ---------- */
+:root[data-theme=light]{
+  --layer-background:#fff;
+  --background-inactiveness-subtle:#c7ced9;
+  --text-primary:#081c36;
+  --text-secondary:#7589a3;
+  --nav-bg:#0068ff;
+  --nav-active:rgba(0,0,0,.18);
+  --shadow-bubble:0 1px 2px rgba(0,22,51,.12);
+}
+:root[data-theme=dark]{
+  --layer-background:#22262b;
+  --background-inactiveness-subtle:#4a5058;
+  --text-primary:#dfe2e7;
+  --text-secondary:#828d9a;
+  --nav-bg:#121416;
+  --nav-active:rgba(255,255,255,.1);
+  --shadow-bubble:0 1px 2px rgba(0,0,0,.35);
+}
+
+/* ---------- Thanh điều hướng trái (nav__tabs) ---------- */
+.rail{width:64px;background:var(--nav-bg);padding:0;gap:0;align-items:stretch;overflow:visible}
+.rail .nav__tabs__header{display:flex;justify-content:center;padding:20px 0 12px}
+.rail .avatar.me{width:48px;height:48px;font-size:20px;margin:0;border:0}
+.rail .nav__tabs__top,.rail .nav__tabs__bottom{display:flex;flex-direction:column;align-items:center}
+.rail .nav-item{width:64px;height:64px;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--railic);padding:0}
+.rail .nav-item:hover{background:var(--nav-active)}
+.rail .nav-item.active{background:var(--nav-active)}
+.rail .nav-item .mmi-icon{position:relative;display:grid;place-items:center;width:28px;height:28px}
+.rail .nav-item .ico{width:28px;height:28px;opacity:.9}
+.rail .nav-item.active .ico{opacity:1}
+.rail .lb-tab-title{font-size:10.5px;line-height:14px;letter-spacing:0;white-space:nowrap;opacity:.9}
+.rail .badge{top:-5px;right:-8px;min-width:16px;height:16px;border-radius:8px;font-size:10px;line-height:16px;padding:0 4px;box-shadow:0 0 0 2px var(--nav-bg)}
+.rail .nav__tabs__bottom{padding-bottom:6px}
+.rail .menu{left:68px;bottom:6px}
+
+/* ---------- Ô tìm kiếm + danh sách hội thoại ---------- */
+.panel-head{grid-template-columns:auto 32px 32px}
+.search-box{background:var(--input)}
+.panel-tabs{height:44px}
+.panel-tabs b{position:relative;font-size:14px;font-weight:500}
+.panel-tabs b.on{border-bottom:0}
+.panel-tabs b.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--acc);border-radius:1px}
+.panel-list{padding:0}
+.item{height:78px;border-radius:0;padding:0 16px;gap:12px;position:relative}
+.item.active{background:var(--sel)}
+.item .avatar{width:48px;height:48px}
+.item-top b{font-size:16px;font-weight:400;color:var(--text-primary)}
+.item-top b .han{font-weight:500}
+.item-text>span{font-size:14px;line-height:21px;color:var(--text-secondary);margin-top:0}
+.item .when{font-size:12px;color:var(--text-secondary)}
+
+/* ---------- Header đoạn chat ---------- */
+.topbar{height:68px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--layer-background)}
+.topbar .avatar.sm{width:48px;height:48px;font-size:20px}
+.top-title h1{font-size:18px;font-weight:600;line-height:24px}
+.top-title small{font-size:14px;line-height:20px;color:var(--text-secondary)}
+.ib.lg{width:36px;height:36px;border-radius:6px}
+
+/* ---------- Banner ghim (chat-group-topic) ---------- */
+.pinned{display:flex;align-items:center;gap:12px;margin:0;padding:8px 16px;height:56px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--layer-background);box-shadow:none}
+.pinned .pinned-icon{width:32px;height:32px;border-radius:8px;background:rgba(0,104,255,.1);color:var(--acc);display:grid;place-items:center;flex-shrink:0}
+.pinned .pinned-icon .ico{width:20px;height:20px;fill:currentColor;stroke:none}
+.pinned .pinned-info{flex:1;min-width:0}
+.pinned .pinned-info b{display:block;font-size:14px;line-height:20px;font-weight:600;color:var(--text-primary)}
+.pinned .pinned-info span{display:block;font-size:13px;line-height:18px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- Tin nhắn (chat-message) ---------- */
+.chat{padding:16px 16px 8px}
+.msg{gap:10px;margin:4px 0}
+.msg .avatar.sm{width:40px;height:40px;font-size:18px}
+.bubble{border-radius:8px;padding:8px 12px;box-shadow:var(--shadow-bubble);background:var(--layer-background);color:var(--text-primary);font-size:15px;line-height:22px}
+.bubble.out,.bubble.own{background:var(--own)}
+.date-chip span{background:rgba(0,0,0,.28);color:#fff;font-size:12px;line-height:18px;font-weight:400;padding:2px 10px;border-radius:10px}
+:root[data-theme=dark] .date-chip span{background:rgba(255,255,255,.14)}
+.bubble[data-stamp]::after{font-size:12px;line-height:16px;margin-top:2px;color:var(--text-secondary)}
+
+/* ---------- Khung nhập (chat-box-bar + chat-input) ---------- */
+.composer{background:var(--layer-background);border-top:1px solid var(--line)}
+.toolbar{padding:4px 12px;gap:2px;min-height:44px}
+.toolbar .ib{width:32px;height:32px;border-radius:6px}
+.inputline{padding:6px 16px 12px;font-size:15px;color:var(--text-secondary)}
+
+/* ---------- Panel phải "Thông tin nhóm" ---------- */
+.info{width:344px;background:var(--layer-background)}
+.info-head{height:68px;font-size:18px;font-weight:600;border-bottom:1px solid var(--line)}
+.info-top .avatar.big2{width:80px;height:80px;font-size:36px}
+.info-top h2{font-size:18px;font-weight:600}
+.quick{gap:4px}.quick button{font-size:12px;line-height:16px;color:var(--text-primary);padding:4px}
+.quick i{width:40px;height:40px}
+.isec-h{padding:12px 16px;border-bottom:0}
+.isec-h b{font-size:15px;font-weight:600}
+.irow{height:44px;font-size:14px}
+.thumbs{grid-template-columns:repeat(4,72px);gap:4px;justify-content:center}
+.thumb{width:72px;height:72px;aspect-ratio:auto;border-radius:6px}
+.wide-btn{height:36px;border-radius:6px;font-size:14px}
