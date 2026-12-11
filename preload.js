@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('flashcardAPI', {
   importExcel: () => ipcRenderer.invoke('excel:import'),
   loadSettings: () => ipcRenderer.invoke('settings:load'),
   saveSettings: settings => ipcRenderer.invoke('settings:save', settings),
+  listAvatars: () => ipcRenderer.invoke('avatars:list'),
+  openAvatarFolder: () => ipcRenderer.invoke('avatars:open'),
   translateText: (text, target = 'vi') => ipcRenderer.invoke('translate:google', text, target)
 });

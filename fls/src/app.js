@@ -88,6 +88,46 @@
 
   let panelFilter = 'all';
   let panelSort = 'default';
+  // ---- chế độ đoạn chat mẫu: avatar lấy từ thư mục ảnh, chữ Hán chỉ hiện khi rê chuột ----
+  state.avatars = [];
+  async function loadAvatars() {
+    try { state.avatars = ((await window.flashcardAPI.listAvatars()) || []).map(item => item.url); } catch { state.avatars = []; }
+  }
+  function photo(seed, name) {
+    const box = document.createElement('span');
+    box.className = 'ph-img';
+    if (state.avatars.length) {
+      const img = document.createElement('img');
+      img.src = state.avatars[seed % state.avatars.length];
+      img.alt = '';
+      img.draggable = false;
+      box.appendChild(img);
+    } else {
+      box.textContent = ([...name].find(ch => /\p{L}/u.test(ch)) || '?').toUpperCase();
+      box.style.background = `hsl(${(seed * 47) % 360} 45% 48%)`;
+    }
+    return box;
+  }
+  function fakeAvatar(fake, index) {
+    const wrap = document.createElement('div');
+    wrap.className = 'av-chat' + (fake.members ? ' group' : '');
+    if (!fake.members) { wrap.appendChild(photo(index * 3 + 1, fake.name)); return wrap; }
+    [0, 1, 2].forEach(k => wrap.appendChild(photo(index * 3 + k * 2 + 1, fake.name)));
+    const count = document.createElement('span');
+    count.className = 'cnt';
+    count.textContent = fake.members;
+    wrap.appendChild(count);
+    return wrap;
+  }
+  function applyFake(on, render = true) {
+    state.settings.fakeChat = !!on;
+    utils.$('app').classList.toggle('stealth', !!on);
+    const btn = utils.$('fakeBtn');
+    btn.classList.toggle('on', !!on);
+    btn.dataset.tip = on ? 'Chế độ đoạn chat mẫu: đang BẬT (bấm để tắt)' : 'Chế độ đoạn chat mẫu: đang TẮT (bấm để bật)';
+    if (render) renderPanel();
+  }
+
   function renderPanel() {
     const list = utils.$('panelList');
     const q = utils.$('panelSearch').value.trim().toLowerCase();
@@ -104,22 +144,29 @@
       if (panelFilter === 'review' && word.mastered) return;
       const hay = `${word.han} ${word.pinyin} ${word.meaning} ${word.english}`.toLowerCase();
       if (q && !hay.includes(q)) return;
+      const fake = window.FlashcardFake.chat(index);
       const item = document.createElement('div');
       item.className = 'item' + (word.mastered ? ' done' : '') + (index === state.flashcard.index ? ' active' : '');
-      const av = document.createElement('div'); av.className = 'avatar'; av.textContent = [...word.han][0] || '?';
+      const av = document.createElement('div'); av.className = 'avatar letter'; av.textContent = [...word.han][0] || '?';
       const text = document.createElement('div'); text.className = 'item-text';
       const top = document.createElement('div'); top.className = 'item-top';
-      const b = document.createElement('b');
+      const fakeName = document.createElement('b'); fakeName.className = 'fake'; fakeName.textContent = fake.name;
+      const realName = document.createElement('b'); realName.className = 'real';
       const han = document.createElement('span'); han.className = 'han'; han.textContent = word.han;
-      b.append(han, ` ${word.pinyin}`);
-      const when = document.createElement('span'); when.className = 'when'; when.textContent = word.mastered ? 'Đã thuộc' : 'Cần ôn';
-      top.append(b, when);
-      const s = document.createElement('span');
-      if (word.meaning) window.FlashcardTrans.fill(s, word, 'meaning');
-      else if (word.english) window.FlashcardTrans.fill(s, word, 'english');
-      else s.textContent = '—';
-      text.append(top, s);
-      item.append(av, text);
+      realName.append(han, ` ${word.pinyin}`);
+      const fakeWhen = document.createElement('span'); fakeWhen.className = 'when fake'; fakeWhen.textContent = fake.time;
+      const realWhen = document.createElement('span'); realWhen.className = 'when real'; realWhen.textContent = word.mastered ? 'Đã thuộc' : 'Cần ôn';
+      top.append(fakeName, realName, fakeWhen, realWhen);
+      const prev = document.createElement('div'); prev.className = 'item-prev';
+      const fakePrev = document.createElement('span'); fakePrev.className = 'fake'; fakePrev.textContent = fake.preview;
+      const realPrev = document.createElement('span'); realPrev.className = 'real';
+      if (word.meaning) window.FlashcardTrans.fill(realPrev, word, 'meaning');
+      else if (word.english) window.FlashcardTrans.fill(realPrev, word, 'english');
+      else realPrev.textContent = '—';
+      prev.append(fakePrev, realPrev);
+      if (!word.mastered) { const unread = document.createElement('i'); unread.className = 'unread fake'; unread.textContent = fake.unread; prev.appendChild(unread); }
+      text.append(top, prev);
+      item.append(av, fakeAvatar(fake, index), text);
       item.addEventListener('click', () => {
         state.flashcard.index = index;
         state.flashcard.flipped = false;
@@ -188,7 +235,7 @@
     moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>'
   };
   function applyTheme(theme) {
-    state.settings.theme = theme === 'light' ? 'light' : 'dark';
+    state.settings.theme = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = state.settings.theme;
     const btn = utils.$('themeBtn');
     btn.innerHTML = `<svg class="ico" viewBox="0 0 24 24">${THEME_ICON[state.settings.theme === 'dark' ? 'sun' : 'moon']}</svg>`;
@@ -213,6 +260,17 @@
     }));
     utils.$('moreShuffle').addEventListener('click', () => utils.$('shuffleBtn').click());
     utils.$('moreImport').addEventListener('click', () => utils.$('importBtn').click());
+    utils.$('fakeBtn').addEventListener('click', async () => {
+      applyFake(!state.settings.fakeChat);
+      await window.FlashcardStorage.saveSettings(state.settings);
+      if (state.settings.fakeChat && !state.avatars.length) utils.toast('Chưa có ảnh trong thư mục avatar: bấm "…" → "Mở thư mục ảnh avatar".');
+    });
+    utils.$('moreAvatarOpen').addEventListener('click', () => window.flashcardAPI.openAvatarFolder());
+    utils.$('moreAvatarReload').addEventListener('click', async () => {
+      await loadAvatars();
+      renderPanel();
+      utils.toast(state.avatars.length ? `Đã tải ${state.avatars.length} ảnh avatar` : 'Thư mục avatar đang trống');
+    });
     utils.$('headSearch').addEventListener('click', () => utils.$('panelSearch').focus());
     document.querySelectorAll('.isec-h').forEach(head => head.addEventListener('click', () => head.parentElement.classList.toggle('collapsed')));
     utils.$('actAddWord').addEventListener('click', () => utils.$('railAdd').click());
@@ -333,12 +391,15 @@
       autoNextCorrect: savedSettings?.autoNextCorrect !== false,
       useSamples: savedSettings?.useSamples !== false,
       showPinyin: savedSettings?.showPinyin !== false,
-      theme: savedSettings?.theme === 'light' ? 'light' : 'dark',
+      theme: savedSettings?.theme === 'dark' ? 'dark' : 'light',
       writeGhost: savedSettings?.writeGhost !== false,
-      writeHover: savedSettings?.writeHover === true
+      writeHover: savedSettings?.writeHover === true,
+      fakeChat: savedSettings?.fakeChat === true
     };
     applyTheme(state.settings.theme);
-    if (window.innerWidth < 1300) { utils.$('app').classList.remove('info-open'); utils.$('infoBtn').classList.remove('on'); }
+    await loadAvatars();
+    applyFake(state.settings.fakeChat, false);
+    if (window.innerWidth < 1500) { utils.$('app').classList.remove('info-open'); utils.$('infoBtn').classList.remove('on'); }
 
     utils.updateStats(state);
     flashcard.render();

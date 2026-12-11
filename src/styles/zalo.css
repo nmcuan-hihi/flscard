@@ -236,3 +236,50 @@ select{background:var(--input);color:var(--txt);border-radius:5px}.pill{backgrou
 .info{width:344px;flex:0 0 344px}.info-head{height:64px;font-size:18px;padding:8px 24px}.irow .ico{width:20px;height:20px}.isec-h b{font-size:16px}.quick i .ico,.quick i svg{width:18px;height:18px}.quick i{width:36px;height:36px}
 .msg .avatar.sm{width:44px;height:44px;font-size:20px}
 .item.done .when.fake{color:var(--sub)}
+
+/* =====================================================================
+   KÍCH THƯỚC / TỈ LỆ ĐO TỪ ẢNH ZALO PC (cột 70 | 344 | tự co | 344, header 68px,
+   mục danh sách 70px cách nhau 8px, avatar 48px, icon 18–24px, thanh công cụ pitch 44px)
+   ===================================================================== */
+:root[data-theme=dark]{--title:#121416;--rail:#121416;--railact:#1e2022;--railic:#c9cdd2;--panel:#22262b;--chat:#16191d;--bubble:#282d33;--own:#1f344d;--sel:#1f344d;--hover:#2a2f35;--line:#181b1e;--border:#181b1e;--txt:#dfe2e7;--name:#dfe2e7;--sub:#8d9195;--text:#a9aeb4;--input:#16191d;--field:#16191d;--icon:#b4bac1;--acc:#4f9bff;--acc-h:#6aaeff;--gap:#1d2025}
+:root[data-theme=light]{--gap:#f0efef}
+/* thanh trái 70px: avatar 40px cách đỉnh 12px, mỗi tab cao 48px + cách 8px, icon 24px */
+.rail{width:70px;flex:0 0 70px}
+.rail-head{height:67px;align-items:flex-start;padding-top:12px;border-bottom:0}.avatar.me{width:40px;height:40px;font-size:19px}
+.rail-top,.rail-bottom{align-items:center}
+.nav-item{width:54px;height:min(48px,calc((100vh - 110px) / 10 - 8px));margin:0 0 8px;border-radius:8px}
+.nav-item .ico{width:24px;height:24px;stroke-width:1.7}
+.badge{top:2px;right:2px;width:auto;min-width:16px;height:16px;padding:0 4px;border-radius:8px;font-size:10px;font-weight:600}
+.menu{left:76px}
+/* cột danh sách 344px: hàng tìm kiếm cao 64, hàng Ưu tiên/Khác cao 36, mục đầu tiên bắt đầu ngay sau đó */
+.panel{width:344px;flex:0 0 344px}
+.panel-head{height:64px;padding:0 14px 0 16px;gap:2px}
+.searchInput{height:32px;padding:0 12px 0 34px;margin-right:6px;border-radius:6px;font-size:14px;background-repeat:no-repeat;background-position:11px center;background-size:15px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238d9195' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='6.500'/><path d='M20 20l-4.500-4.500'/></svg>")}
+.panel-head .ib.i30{width:32px;height:32px;border-radius:6px}.panel-head .ib.i30 .ico{width:18px;height:18px}
+.panel-tabs{height:36px;margin:0;padding:0 16px;gap:13px;align-items:stretch}
+.panel-tabs b{height:36px;display:flex;align-items:center;font-size:15px;font-weight:600;border-bottom:2px solid transparent;box-sizing:border-box}
+.panel-tabs b.on{border-bottom-color:var(--acc)}.panel-tabs .sortbtn{align-self:center;font-size:14px;color:var(--txt)}.panel-tabs .sortbtn .ico.s{width:14px;height:14px}
+.panel-tabs .ib.sm{align-self:center;width:28px;height:28px}.panel-tabs .ib.sm .ico{width:14px;height:14px}
+.panel-list{padding:0}
+.item{height:70px;padding:0 8px;margin:0 8px 8px;gap:12px;border-radius:8px;align-items:center;box-sizing:border-box}
+.item .avatar,.av-chat{width:48px;height:48px;flex-shrink:0}
+.item-text{gap:0;justify-content:center}.item-top b{font-size:16px;line-height:22px;font-weight:600}.item-top .han{font-size:17px}
+.item-prev>span{font-size:14px;line-height:21px}.when{font-size:12px;line-height:22px}
+/* header 68px: avatar 48, icon 20 cách nhau 36 */
+.topbar{height:68px;padding:0 16px 0 15px;box-sizing:border-box}.topbar .avatar.sm{width:48px;height:48px;font-size:21px}
+.ph{gap:12px}.top-title h1{font-size:18px;font-weight:600;line-height:24px}.top-title small{font-size:14px;line-height:20px;margin-top:0}
+.ph-icons{gap:6px}.ib.lg{width:30px;height:30px;border-radius:6px}.ib.lg .ico{width:20px;height:20px}.ib.lg.on{background:var(--acc);color:#fff}.ib.lg:hover:not(.on){background:var(--hover);color:var(--txt)}
+[data-theme=dark] .topbar{border-bottom-color:#0f1114}
+.typing{margin:6px 15px 0;padding:6px 12px;gap:10px;border-radius:8px}.typing b{font-size:13px;line-height:18px}.typing span{font-size:14px;line-height:18px;color:var(--text)}
+/* ô nhập: icon 20px pitch 44, dòng nhập cao 42, không có đường kẻ giữa */
+.composer{padding:0 12px 0 12px;border-top:1px solid var(--line)}
+.toolbar{height:40px;padding:0 0 0 3px;gap:16px;min-height:0;flex-wrap:nowrap;overflow:visible}
+.toolbar .ib{width:28px;height:28px;border-radius:6px}.toolbar .ib .ico{width:20px;height:20px}.send{width:28px;height:28px}.send .ico{width:20px;height:20px}
+.inputline{height:42px;margin:0;padding:0 2px;border-top:0;align-items:center;box-sizing:border-box}
+/* panel phải 344px: tiêu đề giữa, avatar 56, nút nhanh tròn 36, mục cách nhau 8px */
+.info{width:344px;flex:0 0 344px}.info-head{height:68px;padding:0;justify-content:center;font-size:17px;font-weight:600;border-bottom:1px solid var(--line)}
+.info-scroll{background:var(--gap)}.info-top{padding:24px 16px 16px;margin-bottom:8px;border-bottom:0}.info-top .avatar.big2{width:56px;height:56px;font-size:26px}.info-top h2{font-size:18px;font-weight:600;margin:14px 0 18px}
+.quick i{width:36px;height:36px}.quick i .ico{width:18px;height:18px}.quick button{font-size:13px;line-height:16px;gap:8px}
+.isec{margin:0 0 8px;border-top:0}.isec-h{padding:0 16px;height:48px}.isec-h b{font-size:16px;font-weight:600}.isec-h .tri{width:20px;height:20px;color:var(--acc)}.isec.collapsed .isec-h .tri{transform:rotate(-90deg)}
+.irow{height:48px;font-size:15px;font-weight:400;gap:14px}.irow .ico{width:20px;height:20px}
+.thumbs{gap:4px;padding:0 16px}.thumb{border-radius:4px}.wide-btn{height:36px;margin-top:12px}
