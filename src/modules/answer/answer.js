@@ -1,7 +1,7 @@
 (() => {
   function create(context) {
     const { state, $, shuffle, toast } = context;
-    const A = { order: [], index: 0, correct: 0, busy: false, pool: [], sugg: [], prev: '' };
+    const A = { order: [], index: 0, correct: 0, busy: false, pool: [], sugg: [], prev: '', lockText: '', lockUntil: 0 };
     let suggestOn = true;
     try { suggestOn = localStorage.getItem('fls.suggest') !== 'off'; } catch {}
 
@@ -108,6 +108,7 @@
       bubble('out').textContent = raw;
       $('ansInput').value = '';
       A.prev = '';
+      A.lockUntil = 0;
       hideSuggest();
       const typed = strip(raw);
       if (typed && answersOf(word).has(typed)) {
@@ -136,10 +137,25 @@
     function pick(index) {
       const item = A.sugg[index];
       if (!item) return;
-      $('ansInput').value = item.text;
-      A.prev = item.text;
+      const input = $('ansInput');
+      const text = item.text;
       hideSuggest();
-      $('ansInput').focus();
+      A.prev = text;
+      // Khóa ngắn: bộ gõ tiếng Việt (Telex/VNI/Unikey) có thể còn giữ chuỗi đang gõ
+      // và chèn thêm chữ/số sau khi ta đặt giá trị → luôn khôi phục lại đúng chữ đã chọn.
+      A.lockText = text;
+      A.lockUntil = Date.now() + 300;
+      // blur() buộc bộ gõ chốt/hủy chuỗi đang gõ trước khi ta ghi đè giá trị
+      input.blur();
+      input.value = text;
+      input.focus();
+      try { input.setSelectionRange(text.length, text.length); } catch {}
+      [0, 50, 120, 250].forEach(ms => window.setTimeout(() => {
+        if (Date.now() < A.lockUntil && input.value !== A.lockText) {
+          input.value = A.lockText;
+          try { input.setSelectionRange(A.lockText.length, A.lockText.length); } catch {}
+        }
+      }, ms));
     }
 
     // Khoảng cách chỉnh sửa nhỏ nhất giữa chuỗi gõ và MỘT ĐOẠN BẤT KỲ của từ (thiếu/thừa/sai ký tự)
@@ -201,6 +217,7 @@
       A.index = 0;
       A.correct = 0;
       A.busy = false;
+      A.lockUntil = 0;
       $('ansScore').textContent = 0;
       $('ansChat').replaceChildren();
       const chip = document.createElement('div');
@@ -219,7 +236,19 @@
 
     function bind() {
       const input = $('ansInput');
+
+      // Nếu vừa chọn gợi ý mà bộ gõ làm đổi giá trị (vd "nǎna1") → khôi phục
+      const enforceLock = () => {
+        if (Date.now() < A.lockUntil && input.value !== A.lockText) {
+          input.value = A.lockText;
+          try { input.setSelectionRange(A.lockText.length, A.lockText.length); } catch {}
+          return true;
+        }
+        return false;
+      };
+
       input.addEventListener('input', () => {
+        if (enforceLock()) return;
         const value = input.value;
         const last = value.slice(-1);
         // Dự phòng cho bộ gõ tiếng Việt/IME: phím số không tới keydown mà chỉ chèn thêm 1 ký tự số
@@ -231,6 +260,9 @@
         }
         A.prev = value;
         updateSuggest();
+      });
+      input.addEventListener('compositionend', () => {
+        window.setTimeout(enforceLock, 0);
       });
       input.addEventListener('keydown', event => {
         const composing = event.isComposing || event.key === 'Process';
